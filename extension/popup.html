@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberShield AI Guard</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <header class="head">
+        <div>
+            <h1>CyberShield AI</h1>
+            <p class="sub">Real-Time Fraud &amp; Phishing Guard</p>
+        </div>
+        <label class="switch" title="Toggle background auto-scanning">
+            <input type="checkbox" id="autoScanToggle" checked>
+            <span class="slider"></span>
+        </label>
+    </header>
+
+    <main class="body">
+        <div class="status-row">
+            <span id="engineStatus" class="engine-badge">Checking engine...</span>
+            <span id="verdictBadge" class="verdict-pill">—</span>
+        </div>
+
+        <div class="score-card">
+            <div class="score-num" id="scoreVal">—</div>
+            <div>
+                <div class="score-label">RISK SCORE (/100)</div>
+                <div class="url-text" id="tabUrl">Open an http/https website to scan.</div>
+            </div>
+        </div>
+
+        <div class="signals-box">
+            <h2>Detected Signals</h2>
+            <ul id="signalsList">
+                <li class="muted">No scan data for this tab yet.</li>
+            </ul>
+        </div>
+
+        <div class="actions">
+            <button id="rescanBtn" class="btn-primary">Re-scan Tab</button>
+            <button id="openSocBtn" class="btn-secondary">Open SOC</button>
+        </div>
+    </main>
+
+    <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Flask>=3.0,<4
+tldextract>=5,<6
+Flask>=3.0,<4
+tldextract>=5,<6
+gunicorn

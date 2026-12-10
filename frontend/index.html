@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberShield AI | Threat Detection & SOC Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <div class="brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+                    <path d="M9 12l2 2 4-4"/>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-title">CyberShield AI</div>
+                <div class="brand-sub">PhishRadar SOC v2.0</div>
+            </div>
+        </div>
+
+        <nav class="nav-menu" aria-label="Primary Navigation">
+            <div class="nav-group-label">OPERATIONS</div>
+            <button class="nav-item active" data-view="overview">
+                <span class="nav-dot"></span>
+                <span>Overview &amp; Telemetry</span>
+            </button>
+            <button class="nav-item" data-view="url">
+                <span class="nav-dot"></span>
+                <span>URL Phishing Analyzer</span>
+            </button>
+            <button class="nav-item" data-view="batch">
+                <span class="nav-dot"></span>
+                <span>Batch URL Scanner</span>
+            </button>
+            <button class="nav-item" data-view="message">
+                <span class="nav-dot"></span>
+                <span>Message &amp; Email Scanner</span>
+            </button>
+            <button class="nav-item" data-view="malware">
+                <span class="nav-dot"></span>
+                <span>Static Malware Analyzer</span>
+            </button>
+
+            <div class="nav-group-label">INTELLIGENCE &amp; AUDIT</div>
+            <button class="nav-item" data-view="intel">
+                <span class="nav-dot"></span>
+                <span>Threat Intel &amp; Scoring</span>
+            </button>
+            <button class="nav-item" data-view="history">
+                <span class="nav-dot"></span>
+                <span>Audit History &amp; Reports</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="engine-pill">
+                <span class="pulse-dot"></span>
+                <span id="sidebarEngineStatus">4 Engines Active • Local</span>
+            </div>
+            <div class="external-links">
+                <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">Google Security Checkup ↗</a>
+                <a href="https://themarkup.org/blacklight" target="_blank" rel="noopener noreferrer">Blacklight Privacy Audit ↗</a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-wrap">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">☰</button>
+                <div>
+                    <h1 id="pageTitle">SOC Overview &amp; Telemetry</h1>
+                    <p id="pageSubtitle">Multi-engine heuristic threat detection for URLs, messages, and files</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <span class="status-badge" id="healthBadge">
+                    <span class="pulse-dot"></span>
+                    API Online
+                </span>
+                <button class="btn-secondary btn-sm" id="exportReportBtn">Export JSON</button>
+                <button class="btn-secondary btn-sm" id="printReportBtn">Print Report</button>
+            </div>
+        </header>
+
+        <!-- INLINE TOAST -->
+        <div id="toast" class="toast hidden" role="alert">
+            <span id="toastMessage"></span>
+            <button id="toastClose" class="toast-close" aria-label="Dismiss notification">×</button>
+        </div>
+
+        <main class="content">
+
+            <!-- VIEW 1: OVERVIEW -->
+            <section class="view active" id="view-overview">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">TOTAL SCANS LOGGED</div>
+                        <div class="kpi-value" id="kpiTotalScans">0</div>
+                        <div class="kpi-meta" id="kpiTypeBreakdown">URL: 0 • Msg: 0 • File: 0 • Batch: 0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">THREATS DETECTED</div>
+                        <div class="kpi-value text-danger" id="kpiThreats">0</div>
+                        <div class="kpi-meta" id="kpiThreatRate">0.0% flagged as Suspicious/Malicious</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">AVERAGE RISK SCORE</div>
+                        <div class="kpi-value text-accent" id="kpiAvgScore">0.0</div>
+                        <div class="mini-bar"><div id="kpiAvgBar" class="mini-bar-fill"></div></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">DETECTION ENGINES</div>
+                        <div class="kpi-value text-success">4 / 4</div>
+                        <div class="kpi-meta">100% Offline Heuristic &amp; Static Analysis</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2>Verdict Distribution</h2>
+                            <span class="panel-tag">LIVE TELEMETRY</span>
+                        </div>
+                        <div class="donut-wrap">
+                            <svg class="donut-svg" viewBox="0 0 160 160" id="verdictDonut" aria-label="Verdict distribution chart">
+                                <circle cx="80" cy="80" r="60" fill="none" stroke="#1e293b" stroke-width="18"></circle>
+                                <circle id="donutSafe" cx="80" cy="80" r="60" fill="none" stroke="#22c55e" stroke-width="18" stroke-dasharray="0 377" transform="rotate(-90 80 80)"></circle>
+                                <circle id="donutSuspicious" cx="80" cy="80" r="60" fill="none" stroke="#f59e0b" stroke-width="18" stroke-dasharray="0 377" transform="rotate(-90 80 80)"></circle>
+                                <circle id="donutMalicious" cx="80" cy="80" r="60" fill="none" stroke="#ef4444" stroke-width="18" stroke-dasharray="0 377" transform="rotate(-90 80 80)"></circle>
+                                <text x="80" y="76" text-anchor="middle" class="donut-center-num" id="donutTotalNum">0</text>
+                                <text x="80" y="95" text-anchor="middle" class="donut-center-lbl">SCANS</text>
+                            </svg>
+                            <div class="donut-legend">
+                                <div class="legend-row"><span class="swatch swatch-safe"></span><span>Legitimate / Low Risk</span><strong id="legendSafe">0</strong></div>
+                                <div class="legend-row"><span class="swatch swatch-warn"></span><span>Suspicious</span><strong id="legendSuspicious">0</strong></div>
+                                <div class="legend-row"><span class="swatch swatch-danger"></span><span>Phishing / High Risk</span><strong id="legendMalicious">0</strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2>Top Triggered Threat Indicators</h2>
+                            <span class="panel-tag">SIGNAL FREQUENCY</span>
+                        </div>
+                        <div id="topSignalsChart" class="bars-list">
+                            <p class="empty-state">Run a scan to populate signal telemetry.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="module-grid">
+                    <button class="module-card" data-jump="url">
+                        <div class="module-top">
+                            <span class="module-badge badge-active">ACTIVE</span>
+                            <span class="module-arrow">→</span>
+                        </div>
+                        <h3>Phishing URL Analyzer</h3>
+                        <p>20+ lexical, domain-spoofing, punycode, and Shannon entropy heuristics with explainable risk scoring.</p>
+                    </button>
+                    <button class="module-card" data-jump="batch">
+                        <div class="module-top">
+                            <span class="module-badge badge-active">ACTIVE</span>
+                            <span class="module-arrow">→</span>
+                        </div>
+                        <h3>Batch URL Scanner</h3>
+                        <p>Scan up to 100 URLs simultaneously, view summary risk breakdowns, and export CSV reports.</p>
+                    </button>
+                    <button class="module-card" data-jump="message">
+                        <div class="module-top">
+                            <span class="module-badge badge-active">ACTIVE</span>
+                            <span class="module-arrow">→</span>
+                        </div>
+                        <h3>Message &amp; Scam Detector</h3>
+                        <p>Detects social-engineering patterns and automatically inspects embedded links via the URL engine.</p>
+                    </button>
+                    <button class="module-card" data-jump="malware">
+                        <div class="module-top">
+                            <span class="module-badge badge-active">ACTIVE</span>
+                            <span class="module-arrow">→</span>
+                        </div>
+                        <h3>Static Malware File Scanner</h3>
+                        <p>Computes SHA-256/MD5/SHA-1, verifies magic bytes vs. extension, checks Shannon entropy &amp; IOCs.</p>
+                    </button>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>Recent Scan Activity</h2>
+                        <button class="btn-secondary btn-sm" data-jump="history">View All History</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Module</th>
+                                    <th>Target</th>
+                                    <th>Score</th>
+                                    <th>Verdict</th>
+                                    <th>Time (UTC)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentActivityBody">
+                                <tr><td colspan="5" class="empty-cell">No scans recorded yet. Launch any analyzer to begin.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 2: URL ANALYZER -->
+            <section class="view" id="view-url">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <span class="panel-tag">HEURISTIC URL ENGINE</span>
+                            <h2>Phishing URL Analyzer</h2>
+                        </div>
+                    </div>
+                    <p class="panel-desc">Inspect any website address for brand impersonation, homograph punycode, raw IP hosting, obfuscated paths, and suspicious TLDs.</p>
+
+                    <div class="input-row">
+                        <input type="text" id="urlInput" placeholder="Enter URL (e.g. http://paypal.com.login.verify-security-alert.example.com/)">
+                        <button class="btn-primary" id="analyzeBtn">Analyze URL</button>
+                    </div>
+
+                    <div class="preset-bar">
+                        <span class="preset-label">Demo Presets:</span>
+                        <div id="urlPresets" class="preset-chips"></div>
+                    </div>
+                </div>
+
+                <div id="resultCard" class="panel hidden">
+                    <div class="result-top">
+                        <div class="gauge-box">
+                            <svg class="gauge-svg" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="10"></circle>
+                                <circle id="urlGaugeRing" cx="60" cy="60" r="50" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)"></circle>
+                                <text x="60" y="58" text-anchor="middle" class="gauge-score" id="score">0</text>
+                                <text x="60" y="75" text-anchor="middle" class="gauge-unit">/ 100</text>
+                            </svg>
+                        </div>
+                        <div class="result-summary">
+                            <div class="verdict-row">
+                                <span id="scoreBadge" class="verdict-pill">Legitimate</span>
+                                <span id="label" class="sr-only"></span>
+                                <button class="btn-secondary btn-sm" id="downloadUrlJsonBtn">Download JSON</button>
+                            </div>
+                            <div class="target-url" id="normUrl"></div>
+                            <div class="anatomy-pills" id="urlAnatomy"></div>
+                        </div>
+                    </div>
+
+                    <div class="split-grid">
+                        <div>
+                            <h3 class="subhead">Signal Risk Contributions</h3>
+                            <div id="signals" class="signal-cards"></div>
+                        </div>
+                        <div>
+                            <h3 class="subhead">Extracted Feature Vector</h3>
+                            <div class="table-wrap compact-table">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr><th>Feature</th><th>Value</th></tr>
+                                    </thead>
+                                    <tbody id="featuresBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 3: BATCH URL SCANNER -->
+            <section class="view" id="view-batch">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <span class="panel-tag">BULK THREAT TRIAGE</span>
+                            <h2>Batch URL Scanner</h2>
+                        </div>
+                        <div class="inline-actions">
+                            <button class="btn-secondary btn-sm" id="loadSampleBatchBtn">Load Sample Dataset (10 URLs)</button>
+                            <button class="btn-secondary btn-sm hidden" id="exportBatchCsvBtn">Export CSV</button>
+                        </div>
+                    </div>
+                    <p class="panel-desc">Paste multiple URLs (one per line, up to 100) to triage phishing campaigns in bulk.</p>
+                    <textarea id="batchInput" rows="6" placeholder="https://www.microsoft.com/en-us/&#10;http://192.168.0.5/secure-login?user=admin&#10;https://xn--pple-43d.com"></textarea>
+                    <div class="action-row">
+                        <button class="btn-primary" id="runBatchBtn">Run Batch Analysis</button>
+                        <span class="helper-note" id="batchCountNote">0 URLs queued</span>
+                    </div>
+                </div>
+
+                <div id="batchResultCard" class="panel hidden">
+                    <div class="kpi-grid compact-kpis">
+                        <div class="kpi-card">
+                            <div class="kpi-label">SCANNED</div>
+                            <div class="kpi-value" id="batchTotal">0</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">PHISHING</div>
+                            <div class="kpi-value text-danger" id="batchPhishing">0</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">SUSPICIOUS</div>
+                            <div class="kpi-value text-warn" id="batchSuspicious">0</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">LEGITIMATE</div>
+                            <div class="kpi-value text-success" id="batchLegit">0</div>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>URL</th>
+                                    <th>Risk Score</th>
+                                    <th>Verdict</th>
+                                    <th>Top Triggered Signals</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batchResultsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 4: MESSAGE SCANNER -->
+            <section class="view" id="view-message">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <span class="panel-tag">SOCIAL ENGINEERING &amp; LINK ANALYSIS</span>
+                            <h2>Suspicious Message &amp; Email Scanner</h2>
+                        </div>
+                    </div>
+                    <p class="panel-desc">Analyze SMS, WhatsApp, or email text for urgency lures, OTP/credential harvesting, impersonation, and malicious embedded links.</p>
+
+                    <textarea id="messageInput" rows="5" placeholder="Paste suspicious SMS, email, or chat message here..."></textarea>
+
+                    <div class="preset-bar">
+                        <span class="preset-label">Demo Presets:</span>
+                        <div id="messagePresets" class="preset-chips"></div>
+                    </div>
+
+                    <div class="action-row">
+                        <button class="btn-primary" id="messageAnalyzeBtn">Analyze Message</button>
+                    </div>
+                </div>
+
+                <div id="messageResult" class="panel hidden">
+                    <div class="result-top">
+                        <div class="gauge-box">
+                            <svg class="gauge-svg" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="10"></circle>
+                                <circle id="msgGaugeRing" cx="60" cy="60" r="50" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)"></circle>
+                                <text x="60" y="58" text-anchor="middle" class="gauge-score" id="messageScore">0</text>
+                                <text x="60" y="75" text-anchor="middle" class="gauge-unit">/ 100</text>
+                            </svg>
+                        </div>
+                        <div class="result-summary">
+                            <div class="verdict-row">
+                                <span id="messageLabel" class="verdict-pill">Low Risk</span>
+                            </div>
+                            <div class="recommendation-box" id="messageRecommendation"></div>
+                        </div>
+                    </div>
+
+                    <div class="split-grid">
+                        <div>
+                            <h3 class="subhead">Detected Scam &amp; Linguistic Signals</h3>
+                            <div id="messageSignals" class="signal-cards"></div>
+                        </div>
+                        <div>
+                            <h3 class="subhead">Embedded URL Inspection</h3>
+                            <div id="messageUrlsWrap">
+                                <p class="empty-state">No URLs found inside message.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 5: MALWARE FILE SCANNER -->
+            <section class="view" id="view-malware">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <span class="panel-tag">STATIC NON-EXECUTING FILE ANALYSIS</span>
+                            <h2>Malware File Scanner</h2>
+                        </div>
+                    </div>
+                    <p class="panel-desc">Upload any file (up to 10 MB) to compute cryptographic hashes, detect magic-byte extension spoofing, measure Shannon entropy, and scan for static script/binary IOCs.</p>
+
+                    <div class="dropzone" id="dropzone">
+                        <input type="file" id="fileInput" aria-label="Choose a file to scan">
+                        <div class="dropzone-content">
+                            <div class="dropzone-title">Drop a file here or click to browse</div>
+                            <div class="dropzone-sub" id="selectedFileLabel">No file selected • Max size 10 MB • Analyzed in memory only</div>
+                        </div>
+                    </div>
+
+                    <div class="preset-bar">
+                        <span class="preset-label">Safe Presentation Demos (Synthetic Test Files):</span>
+                        <div class="preset-chips">
+                            <button class="chip-btn" id="demoCleanFileBtn">Simulate Clean Report (.txt)</button>
+                            <button class="chip-btn chip-danger" id="demoSpoofedFileBtn">Simulate Spoofed Payload (.pdf with MZ + PowerShell IOC)</button>
+                        </div>
+                    </div>
+
+                    <div class="action-row">
+                        <button class="btn-primary" id="scanFileBtn">Scan File</button>
+                    </div>
+                </div>
+
+                <div id="fileResult" class="panel hidden">
+                    <div class="result-top">
+                        <div class="gauge-box">
+                            <svg class="gauge-svg" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="10"></circle>
+                                <circle id="fileGaugeRing" cx="60" cy="60" r="50" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)"></circle>
+                                <text x="60" y="58" text-anchor="middle" class="gauge-score" id="fileScore">0</text>
+                                <text x="60" y="75" text-anchor="middle" class="gauge-unit">/ 100</text>
+                            </svg>
+                        </div>
+                        <div class="result-summary">
+                            <div class="verdict-row">
+                                <span id="fileLabel" class="verdict-pill">Low Risk</span>
+                                <span id="fileMismatchBadge" class="mismatch-pill hidden">MAGIC-BYTE MISMATCH</span>
+                            </div>
+                            <div class="file-meta-grid">
+                                <div><span>Filename</span><strong id="fileName">—</strong></div>
+                                <div><span>Extension</span><strong id="fileExtension">—</strong></div>
+                                <div><span>Detected Magic Type</span><strong id="fileDetectedType">—</strong></div>
+                                <div><span>Size</span><strong id="fileSize">—</strong></div>
+                            </div>
+                            <div class="recommendation-box" id="fileRecommendation"></div>
+                        </div>
+                    </div>
+
+                    <div class="entropy-panel">
+                        <div class="entropy-head">
+                            <span>Shannon Byte Entropy (0.0 – 8.0 bits/byte)</span>
+                            <strong id="fileEntropyVal">0.000</strong>
+                        </div>
+                        <div class="meter">
+                            <div id="fileEntropyFill" class="meter-fill"></div>
+                        </div>
+                        <div class="helper-note">Values above 7.35 in non-compressed files often indicate packing, encryption, or obfuscated payloads.</div>
+                    </div>
+
+                    <div class="hash-grid">
+                        <div class="hash-box">
+                            <span>SHA-256</span>
+                            <code id="fileHash">—</code>
+                        </div>
+                        <div class="hash-box">
+                            <span>SHA-1</span>
+                            <code id="fileSha1">—</code>
+                        </div>
+                        <div class="hash-box">
+                            <span>MD5</span>
+                            <code id="fileMd5">—</code>
+                        </div>
+                    </div>
+
+                    <div class="split-grid">
+                        <div>
+                            <h3 class="subhead">Static Warning Signs &amp; IOCs</h3>
+                            <ul id="fileSignals" class="clean-list"></ul>
+                        </div>
+                        <div>
+                            <h3 class="subhead">Embedded Network URLs</h3>
+                            <ul id="fileEmbeddedUrls" class="clean-list"></ul>
+                        </div>
+                    </div>
+
+                    <p class="helper-note" id="scannerNote"></p>
+                </div>
+            </section>
+
+            <!-- VIEW 6: THREAT INTEL & SCORING -->
+            <section class="view" id="view-intel">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <span class="panel-tag">WHITE-BOX EXPLAINABILITY</span>
+                            <h2>System Architecture &amp; Scoring Methodology</h2>
+                        </div>
+                    </div>
+                    <p class="panel-desc">Transparent breakdown of how CyberShield AI evaluates URLs, social-engineering messages, and files without black-box guesses.</p>
+
+                    <div class="arch-flow">
+                        <div class="arch-step">
+                            <div class="arch-num">01</div>
+                            <h4>Input Normalization</h4>
+                            <p>Canonicalizes URL schemes/ports, extracts raw text links, and reads uploaded files strictly in memory.</p>
+                        </div>
+                        <div class="arch-step">
+                            <div class="arch-num">02</div>
+                            <h4>Feature &amp; Magic Extraction</h4>
+                            <p>Parses public suffixes via <code>tldextract</code>, computes Shannon entropy, and verifies magic byte headers.</p>
+                        </div>
+                        <div class="arch-step">
+                            <div class="arch-num">03</div>
+                            <h4>Weighted Risk Scoring</h4>
+                            <p>Aggregates calibrated signal weights (0–100) and generates human-readable explanations.</p>
+                        </div>
+                        <div class="arch-step">
+                            <div class="arch-num">04</div>
+                            <h4>SQLite Telemetry</h4>
+                            <p>Logs audit records locally for SOC KPIs, threat distribution charts, and JSON/CSV reporting.</p>
+                        </div>
+                    </div>
+
+                    <h3 class="subhead">URL Heuristic Feature Weights</h3>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Feature Identifier</th>
+                                    <th>Weight</th>
+                                    <th>Security Rationale</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scoringWeightsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 7: AUDIT HISTORY -->
+            <section class="view" id="view-history">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <span class="panel-tag">AUDIT TRAIL &amp; EXPORTS</span>
+                            <h2>Scan History</h2>
+                        </div>
+                        <div class="inline-actions">
+                            <select id="historyFilter" aria-label="Filter scan history by module">
+                                <option value="all">All Modules</option>
+                                <option value="url">URL</option>
+                                <option value="batch">Batch</option>
+                                <option value="message">Message</option>
+                                <option value="file">File</option>
+                            </select>
+                            <button class="btn-secondary btn-sm" id="exportHistoryCsvBtn">Export CSV</button>
+                            <button class="btn-danger btn-sm" id="clearHistoryBtn">Clear History</button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Module</th>
+                                    <th>Target</th>
+                                    <th>Score</th>
+                                    <th>Verdict</th>
+                                    <th>Top Signals</th>
+                                    <th>Timestamp (UTC)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody">
+                                <tr><td colspan="7" class="empty-cell">No scan records found.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
